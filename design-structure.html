@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAULT — Page Structure Design</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0f; color: #ccc; padding: 40px 24px; line-height: 1.6; }
+  h2 { color: #fff; font-size: 28px; margin-bottom: 8px; }
+  .subtitle { color: #888; margin-bottom: 40px; font-size: 15px; }
+
+  .page-flow { position: relative; padding-left: 40px; }
+  .page-flow::before { content: ''; position: absolute; left: 16px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, #00E5C3, rgba(0,229,195,0.1)); }
+
+  .section-card { position: relative; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px 28px; margin-bottom: 24px; transition: all 0.3s; }
+  .section-card:hover { border-color: rgba(0,229,195,0.3); background: rgba(0,229,195,0.02); }
+  .section-card::before { content: ''; position: absolute; left: -32px; top: 28px; width: 12px; height: 12px; border-radius: 50%; background: #00E5C3; box-shadow: 0 0 12px rgba(0,229,195,0.5); }
+
+  .section-num { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #00E5C3; margin-bottom: 4px; }
+  .section-card h3 { color: #fff; font-size: 18px; margin-bottom: 8px; }
+  .section-card p { font-size: 14px; color: #999; margin-bottom: 6px; }
+  .section-card .headline { color: #fff; font-style: italic; font-size: 15px; margin: 10px 0; padding: 8px 16px; border-left: 2px solid #00E5C3; background: rgba(0,229,195,0.04); border-radius: 0 8px 8px 0; }
+
+  .threed-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(0,229,195,0.12); color: #00E5C3; margin-bottom: 8px; }
+  .gsap-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(160,120,255,0.12); color: #a078ff; margin-bottom: 8px; }
+  .video-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(255,150,50,0.12); color: #ff9632; margin-bottom: 8px; }
+
+  .detail-list { margin-top: 12px; padding: 12px 16px; background: rgba(0,0,0,0.3); border-radius: 10px; }
+  .detail-list li { font-size: 13px; color: #888; padding: 3px 0; list-style: none; padding-left: 16px; position: relative; }
+  .detail-list li::before { content: '→'; position: absolute; left: 0; color: #00E5C3; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 32px; padding: 16px; background: rgba(255,255,255,0.03); border-radius: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #888; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<h2>Page Structure — Full 3D Experience</h2>
+<p class="subtitle">Here's how the entire page flows. Three.js 3D scenes are the star. GSAP handles scroll animations. Seven sections total.</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#00E5C3;"></div> Three.js 3D Scene</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a078ff;"></div> GSAP Scroll Animation</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ff9632;"></div> AI Video Background</div>
+</div>
+
+<div class="page-flow">
+
+  <!-- HERO -->
+  <div class="section-card">
+    <div class="section-num">Section 1</div>
+    <span class="threed-badge">Three.js</span>
+    <span class="video-badge">AI Video</span>
+    <h3>Hero — First Impact</h3>
+    <div class="headline">"Your YouTube Channel. On Autopilot."</div>
+    <p><strong>3D Scene:</strong> Five glowing nodes (representing each pipeline stage) connected by luminous particle trails. The nodes orbit slowly in 3D space. On scroll, they begin assembling into a connected pipeline.</p>
+    <p><strong>Background:</strong> AI video (hero-video.mp4) at low opacity behind the 3D scene for depth.</p>
+    <p><strong>Copy:</strong> Headline + one-line subhead + "Start Automating" CTA button.</p>
+    <ul class="detail-list">
+      <li>Full viewport height, centered content</li>
+      <li>3D nodes respond to mouse position (subtle parallax)</li>
+      <li>Particles drift between nodes like data flowing</li>
+      <li>Dark gradient overlay fades to page background at bottom</li>
+    </ul>
+  </div>
+
+  <!-- PROBLEM -->
+  <div class="section-card">
+    <div class="section-num">Section 2</div>
+    <span class="gsap-badge">GSAP</span>
+    <h3>The Problem — Why This Exists</h3>
+    <div class="headline">"Running a Channel Shouldn't Be a Full-Time Job"</div>
+    <p><strong>Animation:</strong> Text fades in line by line as you scroll. Each pain point appears one at a time.</p>
+    <p><strong>Visual:</strong> Minimal — large typography on dark background. Maybe a faint grid or dot pattern. Let the words hit.</p>
+    <ul class="detail-list">
+      <li>3-4 pain points: research, scripting, voiceover, editing, uploading</li>
+      <li>Each one fades in staggered, creating a "weight" feeling</li>
+      <li>Transition: last pain point dissolves, solution section begins</li>
+    </ul>
+  </div>
+
+  <!-- SOLUTION -->
+  <div class="section-card">
+    <div class="section-num">Section 3</div>
+    <span class="threed-badge">Three.js</span>
+    <h3>The Solution — What VAULT Is</h3>
+    <div class="headline">"One Pipeline. Every Step. Zero Manual Work."</div>
+    <p><strong>3D Scene:</strong> The scattered pipeline nodes from the hero now snap together — a satisfying assembly animation triggered by scroll. The complete pipeline glows as one connected system.</p>
+    <p><strong>Copy:</strong> "This isn't a course. This isn't a tool that does one thing. This is the entire machine."</p>
+    <ul class="detail-list">
+      <li>The 3D pipeline rotates slowly after assembly — showing it from all angles</li>
+      <li>Each node pulses to show it's "alive" / active</li>
+      <li>Subtle glow intensifies as the pipeline completes</li>
+    </ul>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section-card">
+    <div class="section-num">Section 4</div>
+    <span class="threed-badge">Three.js</span>
+    <span class="gsap-badge">GSAP</span>
+    <h3>How It Works — The 5 Stages</h3>
+    <div class="headline">"Five Stages. Fully Automated."</div>
+    <p><strong>3D + Scroll:</strong> As you scroll, the camera zooms into each node of the pipeline one by one. Each stage gets a close-up with a description panel sliding in from the side.</p>
+    <p><strong>Stages:</strong> Research → Script → Voice → Edit → Publish</p>
+    <ul class="detail-list">
+      <li>Camera flies through the pipeline, stopping at each node</li>
+      <li>Each node expands/opens to reveal its function</li>
+      <li>Description panels appear with glassmorphism styling</li>
+      <li>Scroll-linked — user controls the pace</li>
+      <li>One sentence per stage, no jargon</li>
+    </ul>
+  </div>
+
+  <!-- WHAT YOU GET -->
+  <div class="section-card">
+    <div class="section-num">Section 5</div>
+    <span class="gsap-badge">GSAP</span>
+    <h3>What You Get — Deliverables</h3>
+    <p><strong>Animation:</strong> Clean list items slide in from the left, staggered. Apple product-page style — icon + text pairs.</p>
+    <p><strong>Content:</strong> Concrete deliverables — the automation pipeline, setup guide, niche templates, etc.</p>
+    <ul class="detail-list">
+      <li>3-5 deliverable items, each with a minimal icon</li>
+      <li>No fluff — concrete, tangible items</li>
+      <li>Clean grid or vertical list layout</li>
+    </ul>
+  </div>
+
+  <!-- DIFFERENTIATOR -->
+  <div class="section-card">
+    <div class="section-num">Section 6</div>
+    <span class="gsap-badge">GSAP</span>
+    <h3>"This Isn't a Course" — Differentiator</h3>
+    <div class="headline">"This Isn't a Course."</div>
+    <p><strong>Animation:</strong> A bold statement section. "Course" text dissolves/glitches away, replaced by "This is the machine." Sharp, decisive animation.</p>
+    <ul class="detail-list">
+      <li>High-contrast typography moment</li>
+      <li>Maybe a split: left side fades (course imagery), right side glows (pipeline)</li>
+      <li>Short and punchy — 2-3 sentences max</li>
+    </ul>
+  </div>
+
+  <!-- FINAL CTA -->
+  <div class="section-card">
+    <div class="section-num">Section 7</div>
+    <span class="threed-badge">Three.js</span>
+    <span class="video-badge">AI Video</span>
+    <h3>Final CTA — Close the Deal</h3>
+    <div class="headline">"Your Channel Is Waiting."</div>
+    <p><strong>3D Scene:</strong> The complete pipeline from Section 3 returns, slowly rotating. Full glow. Particles flowing through it. It looks alive and ready.</p>
+    <p><strong>Background:</strong> AI video at low opacity for cinematic depth.</p>
+    <p><strong>CTA:</strong> "Start Automating" — $97 button, centered, prominent.</p>
+    <ul class="detail-list">
+      <li>Bookend effect — mirrors the hero energy</li>
+      <li>No clutter — headline, one line, button</li>
+      <li>The 3D pipeline is the visual argument: "this is real, this is built, this is waiting for you"</li>
+    </ul>
+  </div>
+
+</div>
+
+<div style="margin-top: 40px; padding: 24px; border: 1px solid rgba(0,229,195,0.2); border-radius: 12px; background: rgba(0,229,195,0.04);">
+  <h3 style="color: #00E5C3; font-size: 16px; margin-bottom: 8px;">The 3D Thread</h3>
+  <p style="font-size: 14px; color: #aaa;">Notice how the 3D pipeline tells a story across the page: scattered nodes in the hero → assembly in the solution → camera flythrough in how-it-works → complete and glowing in the final CTA. It's one continuous 3D narrative. The user watches the product come to life as they scroll.</p>
+</div>
+
+</body>
+</html>

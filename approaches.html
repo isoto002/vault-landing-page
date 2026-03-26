@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAULT — Design Approach</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0f; color: #ccc; padding: 40px 24px; line-height: 1.6; }
+  h2 { color: #fff; font-size: 28px; margin-bottom: 8px; }
+  .subtitle { color: #888; margin-bottom: 32px; font-size: 15px; }
+  .option { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 28px; margin-bottom: 20px; cursor: pointer; transition: all 0.3s; }
+  .option:hover { border-color: rgba(0,229,195,0.4); background: rgba(0,229,195,0.04); }
+  .option.selected { border-color: #00E5C3; background: rgba(0,229,195,0.08); box-shadow: 0 0 30px rgba(0,229,195,0.1); }
+  .letter { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(0,229,195,0.15); color: #00E5C3; font-weight: 700; font-size: 16px; margin-bottom: 12px; }
+  h3 { color: #fff; font-size: 20px; margin-bottom: 8px; }
+  p { margin-bottom: 8px; font-size: 14px; }
+  strong { color: #ddd; }
+  .stars { color: #00E5C3; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .pros-cons h4 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .pros h4 { color: #00E5C3; }
+  .cons h4 { color: #ff6b6b; }
+  .pros-cons ul { list-style: none; padding: 0; }
+  .pros-cons li { font-size: 13px; padding: 4px 0; padding-left: 16px; position: relative; }
+  .pros li::before { content: '+'; position: absolute; left: 0; color: #00E5C3; font-weight: 700; }
+  .cons li::before { content: '−'; position: absolute; left: 0; color: #ff6b6b; font-weight: 700; }
+  .rec { margin-top: 32px; padding: 24px; border: 1px solid rgba(0,229,195,0.2); border-radius: 12px; background: rgba(0,229,195,0.04); }
+  .rec h3 { color: #00E5C3; font-size: 16px; }
+  .rec p { color: #aaa; }
+  @media (max-width: 600px) { .pros-cons { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h2>How should we build the 3D Apple-level experience?</h2>
+<p class="subtitle">Each approach trades off visual impact vs. page weight vs. build complexity.</p>
+
+<div class="option" onclick="select(this, 'A')">
+  <div class="letter">A</div>
+  <h3>Three.js Custom 3D Scene</h3>
+  <p><strong>What it is:</strong> Real interactive 3D objects — glowing pipeline modules, floating particles, rotating renders. Objects react to scroll and mouse movement.</p>
+  <p><strong>Apple vibe:</strong> <span class="stars">★★★★★</span> — This is how Apple actually builds their product pages</p>
+  <p><strong>Weight:</strong> ~150KB for Three.js + scene code &nbsp;|&nbsp; <strong>Complexity:</strong> High</p>
+  <p><strong>Best for:</strong> Maximum wow factor. Interactive 3D pipeline that assembles on scroll. Glowing nodes, light trails between stages.</p>
+  <div class="pros-cons">
+    <div class="pros"><h4>Pros</h4><ul><li>Fully interactive — responds to mouse/scroll</li><li>Unique — nobody else has this exact look</li><li>True 3D depth, lighting, shadows</li><li>Lightweight if scoped carefully</li></ul></div>
+    <div class="cons"><h4>Cons</h4><ul><li>Most complex to build</li><li>Requires WebGL (99%+ browsers)</li><li>Performance tuning for mobile</li></ul></div>
+  </div>
+</div>
+
+<div class="option" onclick="select(this, 'B')">
+  <div class="letter">B</div>
+  <h3>CSS 3D + GSAP (Enhanced Current Stack)</h3>
+  <p><strong>What it is:</strong> Advanced CSS 3D transforms, glassmorphism, perspective effects, cinematic GSAP scroll animations. No 3D library — pure CSS/JS with AI video backgrounds.</p>
+  <p><strong>Apple vibe:</strong> <span class="stars">★★★★☆</span> — Apple's earlier product pages used this technique</p>
+  <p><strong>Weight:</strong> ~45KB (already loaded) &nbsp;|&nbsp; <strong>Complexity:</strong> Medium</p>
+  <p><strong>Best for:</strong> Sleek, performant, premium feel without 3D library overhead. Tilting cards, floating parallax, glass panels, depth layers.</p>
+  <div class="pros-cons">
+    <div class="pros"><h4>Pros</h4><ul><li>No new dependencies</li><li>Fastest to build — extends current stack</li><li>Great mobile performance</li><li>Still looks stunning with the right design</li></ul></div>
+    <div class="cons"><h4>Cons</h4><ul><li>Not true 3D — fakes depth with transforms</li><li>Less "wow" than real 3D geometry</li><li>Limited to flat surfaces with perspective</li></ul></div>
+  </div>
+</div>
+
+<div class="option" onclick="select(this, 'C')">
+  <div class="letter">C</div>
+  <h3>Hybrid: Three.js Hero + CSS 3D Rest</h3>
+  <p><strong>What it is:</strong> A showstopper Three.js 3D scene in the hero (the pipeline assembling), then CSS 3D + GSAP for the rest of the page. Best of both worlds.</p>
+  <p><strong>Apple vibe:</strong> <span class="stars">★★★★★</span> — Exactly what Apple does: WebGL hero, CSS everything else</p>
+  <p><strong>Weight:</strong> ~150KB Three.js + GSAP &nbsp;|&nbsp; <strong>Complexity:</strong> Medium-High</p>
+  <p><strong>Best for:</strong> The "damn" moment when you land on the page (3D hero), with fast, smooth scroll sections below.</p>
+  <div class="pros-cons">
+    <div class="pros"><h4>Pros</h4><ul><li>Hero gets the full 3D treatment</li><li>Rest of page stays lean and fast</li><li>Balanced complexity — 3D only where it matters</li><li>This is literally Apple's playbook</li></ul></div>
+    <div class="cons"><h4>Cons</h4><ul><li>Still need to write the Three.js hero scene</li><li>Two rendering approaches to maintain</li></ul></div>
+  </div>
+</div>
+
+<div class="rec">
+  <h3>My Recommendation: Option C (Hybrid)</h3>
+  <p>You want "damn near Apple." Apple's playbook is exactly this: a jaw-dropping WebGL 3D hero scene, then clean CSS-driven sections with scroll animations for the rest. The hero is where first impressions happen — that's where the 3D pipeline visualization lives. Below that, we use GSAP + CSS 3D for cards, reveals, and depth effects. Maximum impact, manageable scope.</p>
+</div>
+
+<script>
+function select(el, choice) {
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+</script>
+</body>
+</html>

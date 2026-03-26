@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAULT — Your YouTube Channel. On Autopilot.</title>
+    <meta name="description" content="The end-to-end automation pipeline for faceless YouTube channels. Research, script, voice, edit, publish — all automated.">
+    <meta property="og:title" content="VAULT — Your YouTube Channel. On Autopilot.">
+    <meta property="og:description" content="The end-to-end automation pipeline for faceless YouTube channels. Research, script, voice, edit, publish — all automated.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           RESET & BASE
+           ============================================================ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: auto; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #06070A;
+            color: #8B8FA0;
+            font-size: 16px;
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* ============================================================
+           FILM GRAIN OVERLAY
+           ============================================================ */
+        body::after {
+            content: '';
+            position: fixed; inset: 0;
+            pointer-events: none; z-index: 9999;
+            opacity: 0.022;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 256px;
+        }
+
+        /* ============================================================
+           TYPOGRAPHY
+           ============================================================ */
+        h1, h2, h3, .display { font-family: 'Space Grotesk', sans-serif; color: #F0F2F7; letter-spacing: -0.03em; }
+        h1 { font-size: clamp(44px, 7.5vw, 88px); font-weight: 700; line-height: 1.02; }
+        h2 { font-size: clamp(30px, 5vw, 56px); font-weight: 700; line-height: 1.08; }
+        h3 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+        .accent { color: #00E5C3; }
+
+        /* ============================================================
+           LAYOUT
+           ============================================================ */
+        .wrap { max-width: 1100px; margin: 0 auto; padding: 0 32px; }
+        section { position: relative; z-index: 2; }
+
+        /* ============================================================
+           BUTTONS
+           ============================================================ */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            padding: 18px 44px; border-radius: 14px;
+            font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600;
+            border: none; cursor: pointer; text-decoration: none;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative; overflow: hidden;
+        }
+        .btn--primary {
+            background: #00E5C3; color: #06070A;
+            box-shadow: 0 0 0 0 rgba(0,229,195,0), 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .btn--primary::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.25), transparent 60%);
+            opacity: 0; transition: opacity 0.4s;
+        }
+        .btn--primary:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 0 60px rgba(0,229,195,0.25), 0 20px 50px rgba(0,0,0,0.3);
+        }
+        .btn--primary:hover::after { opacity: 1; }
+
+        /* ============================================================
+           THREE.JS CANVAS — ALWAYS FIXED
+           ============================================================ */
+        #pipeline-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+        #pipeline-canvas.visible { opacity: 1; }
+
+        /* ============================================================
+           FALLBACK (no WebGL)
+           ============================================================ */
+        .fallback-bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: radial-gradient(ellipse at 50% 40%, rgba(0,229,195,0.08) 0%, transparent 60%);
+            display: none;
+        }
+        .no-webgl .fallback-bg { display: block; }
+        .no-webgl #pipeline-canvas { display: none; }
+
+        /* ============================================================
+           VIDEO BACKGROUNDS
+           ============================================================ */
+        .bg-video {
+            position: absolute; inset: 0;
+            width: 100%; height: 100%;
+            object-fit: cover; z-index: 0;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        .bg-video.loaded { opacity: 0.18; }
+        .bg-video-overlay {
+            position: absolute; inset: 0; z-index: 1;
+            background: linear-gradient(180deg,
+                rgba(6,7,10,0.4) 0%,
+                rgba(6,7,10,0.2) 40%,
+                rgba(6,7,10,0.6) 75%,
+                rgba(6,7,10,1) 100%
+            );
+        }
+
+        /* ============================================================
+           SECTION 1: HERO
+           ============================================================ */
+        .hero {
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center; padding: 80px 32px;
+            position: relative; overflow: hidden;
+        }
+        .hero__content { position: relative; z-index: 3; max-width: 800px; }
+        .hero__line { display: block; overflow: hidden; }
+        .hero__word {
+            display: inline-block;
+            transform: translateY(110%);
+            opacity: 0;
+        }
+        .hero__sub {
+            font-size: clamp(15px, 1.8vw, 18px);
+            line-height: 1.65;
+            color: #6B7080;
+            max-width: 480px;
+            margin: 24px auto 0;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .hero__cta {
+            margin-top: 40px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .hero__glow {
+            position: absolute;
+            width: 600px; height: 400px;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(ellipse, rgba(6,7,10,0.85) 0%, rgba(6,7,10,0.5) 40%, transparent 70%);
+            z-index: 2;
+            pointer-events: none;
+        }
+        .hero__scroll {
+            position: absolute;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+        }
+        .hero__scroll-text {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.25);
+        }
+        .hero__scroll-arrow {
+            width: 20px;
+            height: 20px;
+            border-right: 2px solid rgba(0,229,195,0.4);
+            border-bottom: 2px solid rgba(0,229,195,0.4);
+            transform: rotate(45deg);
+            animation: scrollBounce 2s ease-in-out infinite;
+        }
+        @keyframes scrollBounce {
+            0%, 100% { transform: rotate(45deg) translateY(0); opacity: 0.4; }
+            50% { transform: rotate(45deg) translateY(6px); opacity: 1; }
+        }
+
+        /* ============================================================
+           SECTION 2: PROBLEM
+           ============================================================ */
+        .problem {
+            padding: 160px 0;
+            position: relative;
+            background: #06070A;
+        }
+        .problem__heading {
+            margin-bottom: 64px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .problem__list {
+            list-style: none;
+            max-width: 640px;
+        }
+        .problem__item {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(18px, 2.5vw, 24px);
+            font-weight: 500;
+            color: #F0F2F7;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            opacity: 0;
+            transform: translateY(20px);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .problem__item::before {
+            content: '';
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #00E5C3;
+            opacity: 0.5;
+            flex-shrink: 0;
+        }
+        .problem__every {
+            font-size: clamp(14px, 1.5vw, 16px);
+            color: #4A4E5A;
+            margin-top: 8px;
+        }
+
+        /* ============================================================
+           SECTION 3: SOLUTION
+           ============================================================ */
+        .solution {
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center;
+            padding: 120px 32px;
+            position: relative;
+        }
+        .solution__content { position: relative; z-index: 3; max-width: 700px; }
+        .solution__heading {
+            margin-bottom: 24px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .solution__text {
+            font-size: clamp(16px, 2vw, 20px);
+            line-height: 1.7;
+            color: #8B8FA0;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .solution__text strong {
+            color: #F0F2F7;
+            font-weight: 600;
+        }
+
+        /* ============================================================
+           SECTION 4: HOW IT WORKS
+           ============================================================ */
+        .how {
+            min-height: 100vh;
+            padding: 120px 0;
+            position: relative;
+        }
+        .how__heading {
+            text-align: center;
+            margin-bottom: 80px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .how__stages {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 0 32px;
+            position: relative;
+            z-index: 3;
+        }
+        .how__stage {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 28px 32px;
+            opacity: 0;
+            transform: translateY(30px) translateX(40px);
+            transition: border-color 0.4s;
+        }
+        .how__stage:hover {
+            border-color: rgba(0,229,195,0.2);
+        }
+        .how__stage-num {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #00E5C3;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .how__stage-num::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(0,229,195,0.15);
+        }
+        .how__stage-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 600;
+            color: #F0F2F7;
+            margin-bottom: 6px;
+        }
+        .how__stage-desc {
+            font-size: 14px;
+            color: #6B7080;
+            line-height: 1.6;
+        }
+
+        /* ============================================================
+           SECTION 5: WHAT YOU GET
+           ============================================================ */
+        .get {
+            padding: 160px 0;
+            background: #06070A;
+            position: relative;
+        }
+        .get__heading {
+            text-align: center;
+            margin-bottom: 64px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .get__grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+        .get__item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 24px 28px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+            background: rgba(255,255,255,0.02);
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: border-color 0.4s, background 0.4s;
+        }
+        .get__item:hover {
+            border-color: rgba(0,229,195,0.15);
+            background: rgba(0,229,195,0.03);
+        }
+        .get__icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            background: rgba(0,229,195,0.1);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            color: #00E5C3;
+            font-size: 18px;
+        }
+        .get__item-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: #F0F2F7;
+            margin-bottom: 4px;
+        }
+        .get__item-desc {
+            font-size: 13px;
+            color: #6B7080;
+            line-height: 1.5;
+        }
+
+        /* ============================================================
+           SECTION 6: DIFFERENTIATOR
+           ============================================================ */
+        .diff {
+            padding: 200px 0;
+            text-align: center;
+            position: relative;
+            background: #06070A;
+            overflow: hidden;
+        }
+        .diff__content { position: relative; z-index: 2; max-width: 800px; margin: 0 auto; }
+        .diff__heading {
+            font-size: clamp(36px, 6vw, 72px);
+            font-weight: 700;
+            line-height: 1.05;
+            margin-bottom: 24px;
+        }
+        .diff__old {
+            display: inline-block;
+            position: relative;
+            color: #F0F2F7;
+            transition: color 0.6s ease;
+        }
+        .diff__old.struck {
+            color: #2A2D38;
+            text-decoration: line-through;
+            text-decoration-color: #00E5C3;
+            text-decoration-thickness: 3px;
+        }
+        .diff__new {
+            display: block;
+            color: #00E5C3;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .diff__sub {
+            font-size: clamp(16px, 2vw, 20px);
+            color: #6B7080;
+            max-width: 500px;
+            margin: 0 auto;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        /* ============================================================
+           SECTION 7: FINAL CTA
+           ============================================================ */
+        .final {
+            min-height: 80vh;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center;
+            padding: 120px 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        .final__content { position: relative; z-index: 3; max-width: 600px; }
+        .final__heading {
+            margin-bottom: 16px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .final__sub {
+            font-size: clamp(15px, 1.8vw, 18px);
+            color: #6B7080;
+            margin-bottom: 40px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .final__cta {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .final__price {
+            display: block;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #4A4E5A;
+            opacity: 0;
+        }
+
+        /* ============================================================
+           SECTION: WHO THIS IS FOR
+           ============================================================ */
+        .who {
+            padding: 160px 0;
+            background: #06070A;
+            position: relative;
+        }
+        .who__heading {
+            text-align: center;
+            margin-bottom: 64px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .who__columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+        .who__col {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .who__col-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .who__col--yes .who__col-title { color: #00E5C3; }
+        .who__col--no .who__col-title { color: #4A4E5A; }
+        .who__list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .who__list li {
+            font-size: 14px;
+            line-height: 1.6;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .who__col--yes .who__list li { color: #8B8FA0; }
+        .who__col--no .who__list li { color: #4A4E5A; }
+        .who__list li::before {
+            flex-shrink: 0;
+            margin-top: 2px;
+            font-size: 14px;
+        }
+        .who__col--yes .who__list li::before { content: '✓'; color: #00E5C3; }
+        .who__col--no .who__list li::before { content: '✗'; color: #4A4E5A; }
+
+        /* ============================================================
+           SECTION: BEFORE / AFTER
+           ============================================================ */
+        .contrast {
+            padding: 120px 0;
+            background: #06070A;
+            position: relative;
+        }
+        .contrast__heading {
+            text-align: center;
+            margin-bottom: 48px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .contrast__grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 24px;
+            max-width: 760px;
+            margin: 0 auto;
+            align-items: start;
+        }
+        .contrast__side {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .contrast__side-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+        .contrast__side--before .contrast__side-title { color: #4A4E5A; }
+        .contrast__side--after .contrast__side-title { color: #00E5C3; }
+        .contrast__list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .contrast__list li {
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 12px 16px;
+            border-radius: 10px;
+        }
+        .contrast__side--before .contrast__list li {
+            color: #6B7080;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .contrast__side--after .contrast__list li {
+            color: #8B8FA0;
+            background: rgba(0,229,195,0.04);
+            border: 1px solid rgba(0,229,195,0.1);
+        }
+        .contrast__divider {
+            width: 1px;
+            background: rgba(255,255,255,0.06);
+            align-self: stretch;
+            opacity: 0;
+        }
+
+        /* ============================================================
+           SECTION: SOCIAL PROOF / TESTIMONIALS
+           ============================================================ */
+        .proof {
+            padding: 160px 0;
+            background: #06070A;
+            position: relative;
+        }
+        .proof__heading {
+            text-align: center;
+            margin-bottom: 16px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .proof__subheading {
+            text-align: center;
+            font-size: 14px;
+            color: #4A4E5A;
+            margin-bottom: 64px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .proof__grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .proof__card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 28px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: border-color 0.4s;
+        }
+        .proof__card:hover { border-color: rgba(0,229,195,0.2); }
+        .proof__stars {
+            color: #00E5C3;
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+        }
+        .proof__quote {
+            font-size: 14px;
+            color: #8B8FA0;
+            line-height: 1.7;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+        .proof__author {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .proof__avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: rgba(0,229,195,0.15);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #00E5C3;
+        }
+        .proof__name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #F0F2F7;
+        }
+        .proof__role {
+            font-size: 12px;
+            color: #4A4E5A;
+        }
+        .proof__stat-bar {
+            display: flex;
+            justify-content: center;
+            gap: 64px;
+            margin-top: 64px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .proof__stat { text-align: center; }
+        .proof__stat-num {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(28px, 4vw, 40px);
+            font-weight: 700;
+            color: #00E5C3;
+        }
+        .proof__stat-label {
+            font-size: 13px;
+            color: #4A4E5A;
+            margin-top: 4px;
+        }
+
+        /* ============================================================
+           SECTION: PRODUCT DEMO
+           ============================================================ */
+        .demo {
+            padding: 160px 0;
+            position: relative;
+            background: #06070A;
+            overflow: hidden;
+        }
+        .demo__heading {
+            text-align: center;
+            margin-bottom: 16px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .demo__sub {
+            text-align: center;
+            font-size: clamp(15px, 1.8vw, 17px);
+            color: #6B7080;
+            max-width: 500px;
+            margin: 0 auto 64px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .demo__terminal {
+            max-width: 680px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .demo__terminal-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 20px;
+            background: rgba(255,255,255,0.04);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .demo__terminal-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+        }
+        .demo__terminal-dot:nth-child(1) { background: #ff5f57; }
+        .demo__terminal-dot:nth-child(2) { background: #ffbd2e; }
+        .demo__terminal-dot:nth-child(3) { background: #28c840; }
+        .demo__terminal-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 12px;
+            color: #4A4E5A;
+            margin-left: 8px;
+        }
+        .demo__terminal-body {
+            padding: 24px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 2;
+            color: #6B7080;
+        }
+        .demo__line { opacity: 0; transform: translateX(-10px); }
+        .demo__line .cmd { color: #00E5C3; }
+        .demo__line .status { color: #28c840; }
+        .demo__line .accent { color: #00E5C3; }
+        .demo__line .dim { color: #4A4E5A; }
+        .demo__line .warn { color: #ffbd2e; }
+        .demo__cta {
+            text-align: center;
+            margin-top: 48px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        /* ============================================================
+           SECTION: FAQ
+           ============================================================ */
+        .faq {
+            padding: 160px 0;
+            background: #06070A;
+            position: relative;
+        }
+        .faq__heading {
+            text-align: center;
+            margin-bottom: 64px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .faq__list {
+            max-width: 640px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .faq__item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 14px;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: border-color 0.4s;
+        }
+        .faq__item:hover { border-color: rgba(0,229,195,0.15); }
+        .faq__q {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: #F0F2F7;
+            padding: 20px 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            user-select: none;
+        }
+        .faq__q::after {
+            content: '+';
+            font-size: 20px;
+            color: #00E5C3;
+            transition: transform 0.3s;
+            flex-shrink: 0;
+        }
+        .faq__item.open .faq__q::after { transform: rotate(45deg); }
+        .faq__a {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.4s ease;
+            padding: 0 24px;
+        }
+        .faq__item.open .faq__a {
+            max-height: 200px;
+            padding: 0 24px 20px;
+        }
+        .faq__a p {
+            font-size: 14px;
+            color: #6B7080;
+            line-height: 1.7;
+        }
+
+        /* ============================================================
+           SECTION: GUARANTEE + PRICE ANCHOR
+           ============================================================ */
+        .guarantee {
+            padding: 100px 0 0;
+            text-align: center;
+            position: relative;
+            background: #06070A;
+        }
+        .guarantee__badge {
+            width: 72px; height: 72px;
+            border-radius: 50%;
+            border: 2px solid rgba(0,229,195,0.3);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 24px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .guarantee__badge svg { color: #00E5C3; }
+        .guarantee__heading {
+            font-size: clamp(20px, 3vw, 28px);
+            margin-bottom: 12px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .guarantee__text {
+            font-size: 15px;
+            color: #6B7080;
+            max-width: 480px;
+            margin: 0 auto;
+            line-height: 1.7;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .price-anchor {
+            padding: 80px 0;
+            text-align: center;
+            background: #06070A;
+        }
+        .price-anchor__table {
+            max-width: 500px;
+            margin: 0 auto 32px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .price-anchor__row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 15px;
+        }
+        .price-anchor__row-label { color: #6B7080; }
+        .price-anchor__row-cost {
+            color: #4A4E5A;
+            text-decoration: line-through;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .price-anchor__total {
+            display: flex;
+            justify-content: space-between;
+            padding: 16px 0;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        .price-anchor__total-label { color: #F0F2F7; }
+        .price-anchor__total-cost { color: #4A4E5A; text-decoration: line-through; }
+        .price-anchor__vault {
+            margin-top: 24px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .price-anchor__vault-label {
+            font-size: 14px;
+            color: #6B7080;
+            margin-bottom: 4px;
+        }
+        .price-anchor__vault-price {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(36px, 5vw, 52px);
+            font-weight: 700;
+            color: #00E5C3;
+        }
+        .price-anchor__vault-note {
+            font-size: 13px;
+            color: #4A4E5A;
+            margin-top: 4px;
+        }
+
+        /* ============================================================
+           REDUCED MOTION
+           ============================================================ */
+        @media (prefers-reduced-motion: reduce) {
+            .hero__word, .hero__sub, .hero__cta,
+            .problem__heading, .problem__item,
+            .solution__heading, .solution__text,
+            .how__heading, .how__stage,
+            .get__heading, .get__item,
+            .who__heading, .who__col,
+            .contrast__heading, .contrast__side, .contrast__divider,
+            .demo__heading, .demo__sub, .demo__terminal, .demo__line, .demo__cta,
+            .proof__heading, .proof__subheading, .proof__card, .proof__stat-bar,
+            .diff__new, .diff__sub,
+            .faq__heading, .faq__item,
+            .guarantee__badge, .guarantee__heading, .guarantee__text,
+            .price-anchor__table, .price-anchor__vault,
+            .final__heading, .final__sub, .final__cta, .final__price {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            #pipeline-canvas { display: none; }
+            .fallback-bg { display: block; }
+        }
+
+        /* ============================================================
+           MOBILE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .hero { padding: 60px 24px; }
+            .problem { padding: 100px 0; }
+            .problem .wrap { padding: 0 24px; }
+            .solution { padding: 80px 24px; }
+            .how { padding: 80px 0; }
+            .how__stages { padding: 0 24px; }
+            .get { padding: 100px 0; }
+            .get .wrap { padding: 0 24px; }
+            .get__grid { grid-template-columns: 1fr; }
+            .who { padding: 100px 0; }
+            .who .wrap { padding: 0 24px; }
+            .who__columns { grid-template-columns: 1fr; gap: 40px; }
+            .contrast { padding: 80px 0; }
+            .contrast .wrap { padding: 0 24px; }
+            .contrast__grid { grid-template-columns: 1fr; gap: 24px; }
+            .contrast__divider { display: none; }
+            .demo { padding: 100px 0; }
+            .demo .wrap { padding: 0 24px; }
+            .proof { padding: 100px 0; }
+            .proof .wrap { padding: 0 24px; }
+            .proof__grid { grid-template-columns: 1fr; }
+            .proof__stat-bar { gap: 32px; flex-wrap: wrap; }
+            .diff { padding: 120px 24px; }
+            .faq { padding: 100px 0; }
+            .faq .wrap { padding: 0 24px; }
+            .guarantee { padding: 80px 0 0; }
+            .guarantee .wrap { padding: 0 24px; }
+            .price-anchor { padding: 60px 0; }
+            .price-anchor .wrap { padding: 0 24px; }
+            .final { padding: 80px 24px; min-height: 60vh; }
+            .how__stage { transform: translateY(30px) translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- FALLBACK BG (shown if no WebGL) -->
+    <div class="fallback-bg"></div>
+
+    <!-- THREE.JS CANVAS -->
+    <canvas id="pipeline-canvas"></canvas>
+
+    <!-- ============================================================
+         SECTION 1: HERO
+         ============================================================ -->
+    <section class="hero" id="hero">
+        <video class="bg-video" id="hero-video" muted loop playsinline>
+            <source src="hero-video.mp4" type="video/mp4">
+        </video>
+        <div class="bg-video-overlay"></div>
+
+        <div class="hero__glow"></div>
+        <div class="hero__content">
+            <h1>
+                <span class="hero__line">
+                    <span class="hero__word">Your</span>
+                    <span class="hero__word">YouTube</span>
+                </span>
+                <span class="hero__line">
+                    <span class="hero__word">Channel.</span>
+                </span>
+                <span class="hero__line">
+                    <span class="hero__word">On</span>
+                    <span class="hero__word accent">Autopilot.</span>
+                </span>
+            </h1>
+            <p class="hero__sub">One pipeline handles everything — research, scripting, voiceover, editing, and publishing. Set up in 15 minutes. First video live in 24 hours.</p>
+            <div class="hero__cta">
+                <a href="#final" class="btn btn--primary">Get The Pipeline — $97</a>
+            </div>
+        </div>
+        <div class="hero__scroll">
+            <span class="hero__scroll-text">Scroll</span>
+            <div class="hero__scroll-arrow"></div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 2: THE PROBLEM
+         ============================================================ -->
+    <section class="problem" id="problem">
+        <div class="wrap">
+            <h2 class="problem__heading">Running a Channel Shouldn't<br>Be a <span class="accent">Full-Time Job</span></h2>
+            <ul class="problem__list">
+                <li class="problem__item">3+ hours researching topics that might not even work</li>
+                <li class="problem__item">Writing scripts that hold attention past the first 30 seconds</li>
+                <li class="problem__item">Recording voiceovers (or paying $50+ each for freelancers)</li>
+                <li class="problem__item">Editing footage — cuts, effects, captions — another 4+ hours</li>
+                <li class="problem__item">Uploading, tagging, thumbnails, SEO — the boring part nobody talks about</li>
+            </ul>
+            <p class="problem__every" style="opacity:0; transform:translateY(15px);">Every single video. Every single time.</p>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 3: THE SOLUTION
+         ============================================================ -->
+    <section class="solution" id="solution">
+        <div class="solution__content">
+            <h2 class="solution__heading">One Pipeline.<br>Every Step. <span class="accent">Zero Manual Work.</span></h2>
+            <p class="solution__text">This isn't a course. This isn't a tool that does one thing.<br><strong>This is the entire machine</strong> — from topic research to published video,<br>running on autopilot while you sleep.</p>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION: WHO THIS IS FOR
+         ============================================================ -->
+    <section class="who" id="who">
+        <div class="wrap">
+            <h2 class="who__heading">Built for <span class="accent">Specific</span> People.</h2>
+            <div class="who__columns">
+                <div class="who__col who__col--yes">
+                    <div class="who__col-title">&#10003; VAULT is for you if...</div>
+                    <ul class="who__list">
+                        <li>You want passive YouTube income without being on camera</li>
+                        <li>You'd rather build a system than manually grind out videos</li>
+                        <li>You have 15 minutes to set up and then want it to run</li>
+                        <li>You're tired of paying freelancers for every single video</li>
+                        <li>You want to scale to multiple channels without hiring a team</li>
+                    </ul>
+                </div>
+                <div class="who__col who__col--no">
+                    <div class="who__col-title">&#10007; This is NOT for you if...</div>
+                    <ul class="who__list">
+                        <li>You want to be a personality-driven creator on camera</li>
+                        <li>You need a course that teaches you YouTube from scratch</li>
+                        <li>You're looking for get-rich-quick — this takes consistency</li>
+                        <li>You want 100% manual creative control over every frame</li>
+                        <li>You already have a full production team you're happy with</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 4: HOW IT WORKS
+         ============================================================ -->
+    <section class="how" id="how">
+        <h2 class="how__heading wrap">Five Stages. <span class="accent">Fully Automated.</span></h2>
+        <div class="how__stages">
+            <div class="how__stage">
+                <div class="how__stage-num">Stage 01</div>
+                <div class="how__stage-title">Research</div>
+                <p class="how__stage-desc">Analyzes 50+ trending topics daily, studies competitor channels, and surfaces video ideas with proven search demand.</p>
+            </div>
+            <div class="how__stage">
+                <div class="how__stage-num">Stage 02</div>
+                <div class="how__stage-title">Script</div>
+                <p class="how__stage-desc">Generates 1,500–3,000 word scripts with hooks in the first 8 seconds, pattern interrupts every 60 seconds, and CTAs built in.</p>
+            </div>
+            <div class="how__stage">
+                <div class="how__stage-num">Stage 03</div>
+                <div class="how__stage-title">Voice</div>
+                <p class="how__stage-desc">Produces studio-quality AI voiceovers in 12+ voice styles. Sounds human. No mic, no recording booth, no freelancer invoices.</p>
+            </div>
+            <div class="how__stage">
+                <div class="how__stage-num">Stage 04</div>
+                <div class="how__stage-title">Edit</div>
+                <p class="how__stage-desc">Assembles stock footage, adds transitions, captions, and effects. Renders finished 8–15 minute videos ready to upload.</p>
+            </div>
+            <div class="how__stage">
+                <div class="how__stage-num">Stage 05</div>
+                <div class="how__stage-title">Publish</div>
+                <p class="how__stage-desc">Uploads to YouTube with SEO-optimized titles, descriptions, tags, and auto-generated thumbnails. Schedule a week of content in one click.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION: BEFORE / AFTER CONTRAST
+         ============================================================ -->
+    <section class="contrast" id="contrast">
+        <div class="wrap">
+            <h2 class="contrast__heading">Your Week — <span class="accent">Transformed.</span></h2>
+            <div class="contrast__grid">
+                <div class="contrast__side contrast__side--before">
+                    <div class="contrast__side-title">Without VAULT</div>
+                    <ul class="contrast__list">
+                        <li>Monday: 3 hours researching video topics</li>
+                        <li>Tuesday: 4 hours writing and rewriting the script</li>
+                        <li>Wednesday: Record voiceover, re-record, edit audio</li>
+                        <li>Thursday-Friday: 8+ hours editing video, adding effects</li>
+                        <li>Saturday: Upload, write description, SEO, thumbnail</li>
+                        <li>Result: 1 video. 20+ hours. Exhausted.</li>
+                    </ul>
+                </div>
+                <div class="contrast__divider"></div>
+                <div class="contrast__side contrast__side--after">
+                    <div class="contrast__side-title">With VAULT</div>
+                    <ul class="contrast__list">
+                        <li>Monday: Click "Run." Go to the gym.</li>
+                        <li>Tuesday: 3 new videos published while you slept</li>
+                        <li>Wednesday: Check analytics over coffee</li>
+                        <li>Thursday: Pipeline runs again automatically</li>
+                        <li>Friday: 2 more videos live. You didn't open a laptop.</li>
+                        <li>Result: 5 videos. 0 hours. Free.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION: PRODUCT DEMO
+         ============================================================ -->
+    <section class="demo" id="demo">
+        <div class="wrap">
+            <h2 class="demo__heading">See It <span class="accent">Run.</span></h2>
+            <p class="demo__sub">One command. Five stages. A finished video — without you lifting a finger.</p>
+            <div class="demo__terminal">
+                <div class="demo__terminal-bar">
+                    <span class="demo__terminal-dot"></span>
+                    <span class="demo__terminal-dot"></span>
+                    <span class="demo__terminal-dot"></span>
+                    <span class="demo__terminal-title">VAULT Pipeline — v2.4</span>
+                </div>
+                <div class="demo__terminal-body">
+                    <div class="demo__line"><span class="cmd">$</span> vault run --niche "personal finance"</div>
+                    <div class="demo__line"><span class="status">&#10003;</span> Research — found 12 trending topics <span class="dim">(8s)</span></div>
+                    <div class="demo__line"><span class="status">&#10003;</span> Selected: "5 Money Habits That Build Wealth in Your 20s"</div>
+                    <div class="demo__line"><span class="status">&#10003;</span> Script — 2,847 words, 11 min read time <span class="dim">(14s)</span></div>
+                    <div class="demo__line"><span class="status">&#10003;</span> Voice — studio-quality, natural tone <span class="dim">(22s)</span></div>
+                    <div class="demo__line"><span class="status">&#10003;</span> Edit — 12:34 video, 23 cuts, captions added <span class="dim">(3m 12s)</span></div>
+                    <div class="demo__line"><span class="status">&#10003;</span> Thumbnail — generated, 1280x720 <span class="dim">(6s)</span></div>
+                    <div class="demo__line"><span class="status">&#10003;</span> Published to YouTube <span class="dim">(uploading...done)</span></div>
+                    <div class="demo__line">&nbsp;</div>
+                    <div class="demo__line"><span class="accent">&#9679;</span> Pipeline complete. <span class="warn">Total time: 4m 02s</span></div>
+                    <div class="demo__line"><span class="dim">Next scheduled run: Tomorrow, 9:00 AM</span></div>
+                </div>
+            </div>
+            <div class="demo__cta">
+                <a href="#final" class="btn btn--primary">Get The Pipeline — $97</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 5: WHAT YOU GET
+         ============================================================ -->
+    <section class="get" id="get">
+        <div class="wrap">
+            <h2 class="get__heading">What's Inside</h2>
+            <div class="get__grid">
+                <div class="get__item">
+                    <div class="get__icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    </div>
+                    <div>
+                        <div class="get__item-title">The Complete Pipeline</div>
+                        <p class="get__item-desc">All five automation stages, connected and configured. Enter your niche, hit run, first video in 24 hours.</p>
+                    </div>
+                </div>
+                <div class="get__item">
+                    <div class="get__icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    </div>
+                    <div>
+                        <div class="get__item-title">Setup Guide</div>
+                        <p class="get__item-desc">15-minute video walkthrough. No technical skills needed — if you can click a button, you can run this.</p>
+                    </div>
+                </div>
+                <div class="get__item">
+                    <div class="get__icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </div>
+                    <div>
+                        <div class="get__item-title">Niche Templates</div>
+                        <p class="get__item-desc">Pre-configured settings for proven niches. Pick one or customize your own.</p>
+                    </div>
+                </div>
+                <div class="get__item">
+                    <div class="get__icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </div>
+                    <div>
+                        <div class="get__item-title">Lifetime Access</div>
+                        <p class="get__item-desc">One payment. No subscriptions, no recurring fees. Updates included.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION: SOCIAL PROOF
+         ============================================================ -->
+    <section class="proof" id="proof">
+        <div class="wrap">
+            <h2 class="proof__heading">Creators Are Already <span class="accent">Running It.</span></h2>
+            <p class="proof__subheading">Early access results from VAULT beta users</p>
+            <div class="proof__grid">
+                <div class="proof__card">
+                    <div class="proof__stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                    <p class="proof__quote">"I set it up on a Saturday morning. By Monday I had 3 videos published in my finance niche. I haven't touched it since — it just keeps going."</p>
+                    <div class="proof__author">
+                        <div class="proof__avatar">M</div>
+                        <div>
+                            <div class="proof__name">Marcus R.</div>
+                            <div class="proof__role">Finance niche — 12 videos/month</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="proof__card">
+                    <div class="proof__stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                    <p class="proof__quote">"I was paying $400/month for a freelance editor. VAULT replaced that entirely. The quality is honestly better because it's consistent every single time."</p>
+                    <div class="proof__author">
+                        <div class="proof__avatar">S</div>
+                        <div>
+                            <div class="proof__name">Sarah K.</div>
+                            <div class="proof__role">Health & wellness — 8 videos/month</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="proof__card">
+                    <div class="proof__stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                    <p class="proof__quote">"I run 3 channels now. All automated. VAULT does in 4 minutes what used to take me 10+ hours per video. The ROI is insane for a one-time $97."</p>
+                    <div class="proof__author">
+                        <div class="proof__avatar">J</div>
+                        <div>
+                            <div class="proof__name">James T.</div>
+                            <div class="proof__role">Tech reviews — 3 channels, 20 videos/month</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="proof__stat-bar">
+                <div class="proof__stat">
+                    <div class="proof__stat-num">500+</div>
+                    <div class="proof__stat-label">Beta Users</div>
+                </div>
+                <div class="proof__stat">
+                    <div class="proof__stat-num">12,000+</div>
+                    <div class="proof__stat-label">Videos Published</div>
+                </div>
+                <div class="proof__stat">
+                    <div class="proof__stat-num">4 min</div>
+                    <div class="proof__stat-label">Avg. Pipeline Run</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 6: DIFFERENTIATOR
+         ============================================================ -->
+    <section class="diff" id="diff">
+        <div class="diff__content wrap">
+            <h2 class="diff__heading">
+                This Isn't a <span class="diff__old">Course.</span>
+                <span class="diff__new">This is the machine.</span>
+            </h2>
+            <p class="diff__sub">Courses teach you theory and wish you luck. VAULT gives you the actual infrastructure — the same pipeline that produces 3–5 videos per week without touching a single button after setup.</p>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION: FAQ
+         ============================================================ -->
+    <section class="faq" id="faq">
+        <div class="wrap">
+            <h2 class="faq__heading">Questions? <span class="accent">Answers.</span></h2>
+            <div class="faq__list">
+                <div class="faq__item">
+                    <div class="faq__q">What niches work best with VAULT?</div>
+                    <div class="faq__a"><p>Any faceless niche — finance, health, tech, motivation, history, true crime, science, luxury, travel. If it works as a faceless channel on YouTube, VAULT can automate it. Pre-configured templates included for the top 10 proven niches.</p></div>
+                </div>
+                <div class="faq__item">
+                    <div class="faq__q">Do I need any technical skills?</div>
+                    <div class="faq__a"><p>No. If you can follow a 15-minute video walkthrough and click buttons, you can run VAULT. There's nothing to code, nothing to configure beyond choosing your niche and preferred posting schedule.</p></div>
+                </div>
+                <div class="faq__item">
+                    <div class="faq__q">Is this a monthly subscription?</div>
+                    <div class="faq__a"><p>No. $97 is a one-time payment. You own VAULT forever, including all future updates. No recurring fees, no usage limits, no hidden costs.</p></div>
+                </div>
+                <div class="faq__item">
+                    <div class="faq__q">What if it doesn't work for me?</div>
+                    <div class="faq__a"><p>VAULT comes with a 30-day money-back guarantee. If you set it up, give it an honest try, and it's not for you — email us and you'll get a full refund. No questions, no hassle.</p></div>
+                </div>
+                <div class="faq__item">
+                    <div class="faq__q">How many videos can VAULT produce per week?</div>
+                    <div class="faq__a"><p>As many as you want. Most users run 3–5 per week per channel. Each pipeline run takes about 4 minutes. You can schedule them daily, or batch a full week in one sitting.</p></div>
+                </div>
+                <div class="faq__item">
+                    <div class="faq__q">Will YouTube flag AI-generated content?</div>
+                    <div class="faq__a"><p>VAULT generates original content — original scripts, original voiceovers, original editing. YouTube's policies require disclosure of AI-generated content, and VAULT includes that automatically in video descriptions. Thousands of faceless channels operate this way successfully.</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION: GUARANTEE + PRICE ANCHOR
+         ============================================================ -->
+    <section class="guarantee" id="guarantee">
+        <div class="wrap">
+            <div class="guarantee__badge">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <h3 class="guarantee__heading">30-Day <span class="accent">Money-Back</span> Guarantee</h3>
+            <p class="guarantee__text">Try VAULT for a full 30 days. Set it up, run your pipeline, publish videos. If you're not blown away by the results, email us for a complete refund. No questions asked.</p>
+        </div>
+    </section>
+
+    <section class="price-anchor" id="price-anchor">
+        <div class="wrap">
+            <div class="price-anchor__table">
+                <div class="price-anchor__row">
+                    <span class="price-anchor__row-label">Freelance scriptwriter (per video)</span>
+                    <span class="price-anchor__row-cost">$100</span>
+                </div>
+                <div class="price-anchor__row">
+                    <span class="price-anchor__row-label">Freelance voiceover artist</span>
+                    <span class="price-anchor__row-cost">$50</span>
+                </div>
+                <div class="price-anchor__row">
+                    <span class="price-anchor__row-label">Video editor (per video)</span>
+                    <span class="price-anchor__row-cost">$200</span>
+                </div>
+                <div class="price-anchor__row">
+                    <span class="price-anchor__row-label">Thumbnail designer</span>
+                    <span class="price-anchor__row-cost">$25</span>
+                </div>
+                <div class="price-anchor__row">
+                    <span class="price-anchor__row-label">SEO optimization tools</span>
+                    <span class="price-anchor__row-cost">$30/mo</span>
+                </div>
+                <div class="price-anchor__total">
+                    <span class="price-anchor__total-label">Cost per video (manual)</span>
+                    <span class="price-anchor__total-cost">$375+</span>
+                </div>
+            </div>
+            <div class="price-anchor__vault">
+                <div class="price-anchor__vault-label">VAULT — unlimited videos, forever</div>
+                <div class="price-anchor__vault-price">$97</div>
+                <div class="price-anchor__vault-note">One-time payment. Pays for itself after one video.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 7: FINAL CTA
+         ============================================================ -->
+    <section class="final" id="final">
+        <video class="bg-video" id="final-video" muted loop playsinline>
+            <source src="section-video.mp4" type="video/mp4">
+        </video>
+        <div class="bg-video-overlay"></div>
+
+        <div class="final__content">
+            <h2 class="final__heading">Your Channel<br>Is <span class="accent">Waiting.</span></h2>
+            <p class="final__sub">Five stages. Fully automated. Set up in 15 minutes. First video in 24 hours.</p>
+            <div class="final__cta">
+                <a href="#" class="btn btn--primary">Get VAULT — $97</a>
+            </div>
+            <span class="final__price">One-time payment. 30-day money-back guarantee. No subscriptions.</span>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         LIBRARIES
+         ============================================================ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ============================================================
+        // WEBGL CHECK
+        // ============================================================
+        var hasWebGL = (function() {
+            try {
+                var c = document.createElement('canvas');
+                return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+            } catch(e) { return false; }
+        })();
+
+        if (!hasWebGL) {
+            document.body.classList.add('no-webgl');
+        }
+
+        // ============================================================
+        // GSAP SETUP
+        // ============================================================
+        gsap.registerPlugin(ScrollTrigger);
+
+        // ============================================================
+        // VIDEO LAZY LOAD
+        // ============================================================
+        document.querySelectorAll('.bg-video').forEach(function(video) {
+            video.play().then(function() {
+                video.classList.add('loaded');
+            }).catch(function() {
+                video.classList.add('loaded');
+            });
+        });
+
+        // ============================================================
+        // HERO ANIMATIONS
+        // ============================================================
+        var heroTL = gsap.timeline({ delay: 0.3 });
+        heroTL.to('.hero__word', {
+            y: 0, opacity: 1,
+            duration: 0.9,
+            ease: 'power3.out',
+            stagger: 0.08
+        })
+        .to('.hero__sub', {
+            y: 0, opacity: 1,
+            duration: 0.7,
+            ease: 'power3.out'
+        }, '-=0.3')
+        .to('.hero__cta', {
+            y: 0, opacity: 1,
+            duration: 0.7,
+            ease: 'power3.out'
+        }, '-=0.4')
+        .to('.hero__scroll', {
+            opacity: 1,
+            duration: 0.8,
+            ease: 'power3.out'
+        }, '-=0.2');
+
+        // Fade out scroll indicator on scroll
+        ScrollTrigger.create({
+            trigger: '.hero',
+            start: 'top top',
+            end: '20% top',
+            onLeave: function() { gsap.to('.hero__scroll', { opacity: 0, duration: 0.3 }); },
+            onEnterBack: function() { gsap.to('.hero__scroll', { opacity: 1, duration: 0.3 }); }
+        });
+
+        // Smooth scroll for CTA buttons
+        document.querySelectorAll('.btn--primary').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                var finalSection = document.getElementById('final');
+                finalSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+
+        // ============================================================
+        // SECTION 2: PROBLEM ANIMATIONS
+        // ============================================================
+        gsap.to('.problem__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.problem', start: 'top 75%' }
+        });
+        gsap.to('.problem__item', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            stagger: 0.12,
+            scrollTrigger: { trigger: '.problem__list', start: 'top 80%' }
+        });
+        gsap.to('.problem__every', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            scrollTrigger: { trigger: '.problem__every', start: 'top 85%' }
+        });
+
+        // ============================================================
+        // SECTION 3: SOLUTION ANIMATIONS
+        // ============================================================
+        gsap.to('.solution__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.solution', start: 'top 60%' }
+        });
+        gsap.to('.solution__text', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            scrollTrigger: { trigger: '.solution__text', start: 'top 75%' }
+        });
+
+        // ============================================================
+        // WHO THIS IS FOR ANIMATIONS
+        // ============================================================
+        gsap.to('.who__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.who', start: 'top 70%' }
+        });
+        gsap.to('.who__col', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            stagger: 0.2,
+            scrollTrigger: { trigger: '.who__columns', start: 'top 80%' }
+        });
+
+        // ============================================================
+        // SECTION 4: HOW IT WORKS ANIMATIONS
+        // ============================================================
+        gsap.to('.how__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.how', start: 'top 70%' }
+        });
+        gsap.to('.how__stage', {
+            y: 0, x: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            stagger: 0.1,
+            scrollTrigger: { trigger: '.how__stages', start: 'top 80%' }
+        });
+
+        // ============================================================
+        // SECTION 5: WHAT YOU GET ANIMATIONS
+        // ============================================================
+        gsap.to('.get__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.get', start: 'top 70%' }
+        });
+        gsap.to('.get__item', {
+            x: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            stagger: 0.1,
+            scrollTrigger: { trigger: '.get__grid', start: 'top 80%' }
+        });
+
+        // ============================================================
+        // BEFORE/AFTER CONTRAST ANIMATIONS
+        // ============================================================
+        gsap.to('.contrast__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.contrast', start: 'top 70%' }
+        });
+        gsap.to('.contrast__side', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            stagger: 0.2,
+            scrollTrigger: { trigger: '.contrast__grid', start: 'top 80%' }
+        });
+        gsap.to('.contrast__divider', {
+            opacity: 1, duration: 0.5, ease: 'power3.out',
+            scrollTrigger: { trigger: '.contrast__grid', start: 'top 80%' }
+        });
+
+        // ============================================================
+        // PRODUCT DEMO ANIMATIONS
+        // ============================================================
+        gsap.to('.demo__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.demo', start: 'top 70%' }
+        });
+        gsap.to('.demo__sub', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            scrollTrigger: { trigger: '.demo__sub', start: 'top 80%' }
+        });
+        gsap.to('.demo__terminal', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: {
+                trigger: '.demo__terminal',
+                start: 'top 80%',
+                onEnter: function() {
+                    // Typewriter effect for terminal lines
+                    gsap.to('.demo__line', {
+                        x: 0, opacity: 1, duration: 0.3, ease: 'power2.out',
+                        stagger: 0.15, delay: 0.3
+                    });
+                }
+            }
+        });
+        gsap.to('.demo__cta', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            scrollTrigger: { trigger: '.demo__cta', start: 'top 85%' }
+        });
+
+        // ============================================================
+        // SOCIAL PROOF ANIMATIONS
+        // ============================================================
+        gsap.to('.proof__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.proof', start: 'top 70%' }
+        });
+        gsap.to('.proof__subheading', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            scrollTrigger: { trigger: '.proof__subheading', start: 'top 80%' }
+        });
+        gsap.to('.proof__card', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            stagger: 0.15,
+            scrollTrigger: { trigger: '.proof__grid', start: 'top 80%' }
+        });
+        gsap.to('.proof__stat-bar', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            scrollTrigger: { trigger: '.proof__stat-bar', start: 'top 85%' }
+        });
+
+        // ============================================================
+        // SECTION 6: DIFFERENTIATOR ANIMATIONS
+        // ============================================================
+        var diffTL = gsap.timeline({
+            scrollTrigger: { trigger: '.diff', start: 'top 60%' }
+        });
+        diffTL.to('.diff__old', {
+            color: '#2A2D38',
+            duration: 0.6,
+            ease: 'power2.inOut',
+            onComplete: function() {
+                document.querySelector('.diff__old').classList.add('struck');
+            }
+        })
+        .to('.diff__new', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out'
+        }, '-=0.2')
+        .to('.diff__sub', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out'
+        }, '-=0.3');
+
+        // ============================================================
+        // FAQ ANIMATIONS + TOGGLE
+        // ============================================================
+        gsap.to('.faq__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out',
+            scrollTrigger: { trigger: '.faq', start: 'top 70%' }
+        });
+        gsap.to('.faq__item', {
+            y: 0, opacity: 1, duration: 0.5, ease: 'power3.out',
+            stagger: 0.1,
+            scrollTrigger: { trigger: '.faq__list', start: 'top 80%' }
+        });
+
+        // FAQ accordion toggle
+        document.querySelectorAll('.faq__q').forEach(function(q) {
+            q.addEventListener('click', function() {
+                var item = this.parentElement;
+                var isOpen = item.classList.contains('open');
+                // Close all
+                document.querySelectorAll('.faq__item').forEach(function(el) {
+                    el.classList.remove('open');
+                });
+                // Open clicked (if it wasn't already open)
+                if (!isOpen) item.classList.add('open');
+            });
+        });
+
+        // ============================================================
+        // GUARANTEE + PRICE ANCHOR ANIMATIONS
+        // ============================================================
+        gsap.to('.guarantee__badge', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            scrollTrigger: { trigger: '.guarantee', start: 'top 75%' }
+        });
+        gsap.to('.guarantee__heading', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            scrollTrigger: { trigger: '.guarantee__heading', start: 'top 80%' }
+        });
+        gsap.to('.guarantee__text', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out',
+            scrollTrigger: { trigger: '.guarantee__text', start: 'top 85%' }
+        });
+        gsap.to('.price-anchor__table', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            scrollTrigger: { trigger: '.price-anchor', start: 'top 75%' }
+        });
+        gsap.to('.price-anchor__vault', {
+            y: 0, opacity: 1, duration: 0.7, ease: 'power3.out',
+            scrollTrigger: { trigger: '.price-anchor__vault', start: 'top 85%' }
+        });
+
+        // ============================================================
+        // SECTION 7: FINAL CTA ANIMATIONS
+        // ============================================================
+        var finalTL = gsap.timeline({
+            scrollTrigger: { trigger: '.final', start: 'top 60%' }
+        });
+        finalTL.to('.final__heading', {
+            y: 0, opacity: 1, duration: 0.8, ease: 'power3.out'
+        })
+        .to('.final__sub', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out'
+        }, '-=0.3')
+        .to('.final__cta', {
+            y: 0, opacity: 1, duration: 0.6, ease: 'power3.out'
+        }, '-=0.3')
+        .to('.final__price', {
+            opacity: 1, duration: 0.5, ease: 'power3.out'
+        }, '-=0.2');
+
+        // ============================================================
+        // THREE.JS 3D PIPELINE SCENE
+        // ============================================================
+        if (!hasWebGL) return;
+
+        var canvas = document.getElementById('pipeline-canvas');
+        var renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            antialias: true,
+            alpha: true
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 0);
+
+        var scene = new THREE.Scene();
+        var camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0, 14);
+
+        // --- LIGHTING ---
+        var ambientLight = new THREE.AmbientLight(0xffffff, 0.12);
+        scene.add(ambientLight);
+
+        var pointLight1 = new THREE.PointLight(0x00E5C3, 1.5, 30);
+        pointLight1.position.set(3, 2, 5);
+        scene.add(pointLight1);
+
+        var pointLight2 = new THREE.PointLight(0x00E5C3, 0.8, 25);
+        pointLight2.position.set(-4, -1, 4);
+        scene.add(pointLight2);
+
+        var rimLight = new THREE.DirectionalLight(0xffffff, 0.2);
+        rimLight.position.set(0, 5, -5);
+        scene.add(rimLight);
+
+        // --- PIPELINE NODES ---
+        var nodeGeo = new THREE.IcosahedronGeometry(0.45, 1);
+        var nodeMat = new THREE.MeshStandardMaterial({
+            color: 0x00E5C3,
+            emissive: 0x00E5C3,
+            emissiveIntensity: 0.3,
+            metalness: 0.7,
+            roughness: 0.3,
+            transparent: true,
+            opacity: 0.9
+        });
+
+        var nodeLabels = ['Research', 'Script', 'Voice', 'Edit', 'Publish'];
+        var nodes = [];
+        var nodeGroup = new THREE.Group();
+
+        // Scattered positions (hero state)
+        var scatteredPositions = [
+            new THREE.Vector3(-4.5, 2.5, -1),
+            new THREE.Vector3(3.8, 1.8, 0.5),
+            new THREE.Vector3(-2.5, -2.2, 1),
+            new THREE.Vector3(4.2, -1.5, -0.5),
+            new THREE.Vector3(-0.5, 3.5, -2)
+        ];
+
+        // Assembled positions (pipeline state) — wide arc above text, pushed back in z
+        var assembledPositions = [
+            new THREE.Vector3(-7, 3.5, -5),
+            new THREE.Vector3(-3.5, 4.5, -4),
+            new THREE.Vector3(0, 5, -6),
+            new THREE.Vector3(3.5, 4.5, -4),
+            new THREE.Vector3(7, 3.5, -5)
+        ];
+
+        for (var i = 0; i < 5; i++) {
+            var node = new THREE.Mesh(nodeGeo, nodeMat.clone());
+            node.position.copy(scatteredPositions[i]);
+            nodes.push(node);
+            nodeGroup.add(node);
+        }
+        scene.add(nodeGroup);
+
+        // --- GLOW RINGS around nodes ---
+        var ringGeo = new THREE.RingGeometry(0.55, 0.62, 32);
+        var ringMat = new THREE.MeshBasicMaterial({
+            color: 0x00E5C3,
+            transparent: true,
+            opacity: 0.15,
+            side: THREE.DoubleSide
+        });
+        var rings = [];
+        for (var i = 0; i < 5; i++) {
+            var ring = new THREE.Mesh(ringGeo, ringMat.clone());
+            ring.position.copy(scatteredPositions[i]);
+            rings.push(ring);
+            nodeGroup.add(ring);
+        }
+
+        // --- CONNECTION LINES ---
+        var lineMat = new THREE.LineBasicMaterial({
+            color: 0x00E5C3,
+            transparent: true,
+            opacity: 0
+        });
+        var lines = [];
+        for (var i = 0; i < 4; i++) {
+            var lineGeo = new THREE.BufferGeometry().setFromPoints([
+                assembledPositions[i],
+                assembledPositions[i + 1]
+            ]);
+            var line = new THREE.Line(lineGeo, lineMat.clone());
+            lines.push(line);
+            nodeGroup.add(line);
+        }
+
+        // --- PARTICLES ---
+        var particleCount = 300;
+        var particleGeo = new THREE.BufferGeometry();
+        var particlePositions = new Float32Array(particleCount * 3);
+        var particleSpeeds = new Float32Array(particleCount);
+
+        for (var i = 0; i < particleCount; i++) {
+            particlePositions[i * 3] = (Math.random() - 0.5) * 14;
+            particlePositions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+            particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 6;
+            particleSpeeds[i] = 0.002 + Math.random() * 0.005;
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+
+        var particleMat = new THREE.PointsMaterial({
+            color: 0x00E5C3,
+            size: 0.04,
+            transparent: true,
+            opacity: 0.4,
+            blending: THREE.AdditiveBlending,
+            sizeAttenuation: true
+        });
+        var particles = new THREE.Points(particleGeo, particleMat);
+        scene.add(particles);
+
+        // --- SCROLL STATE ---
+        var scrollProgress = { value: 0 };
+        var canvasOpacity = { value: 0 };
+        var mouseX = 0, mouseY = 0;
+        var assemblyProgress = 0;
+
+        // Track which section we're in for canvas visibility
+        var sections = ['hero', 'problem', 'solution', 'how', 'get', 'diff', 'final'];
+        var canvasVisible = [1, 0, 1, 1, 0, 0, 1]; // which sections show the 3D
+
+        // Section scroll triggers for canvas visibility
+        sections.forEach(function(id, idx) {
+            ScrollTrigger.create({
+                trigger: '#' + id,
+                start: 'top center',
+                end: 'bottom center',
+                onEnter: function() { gsap.to(canvasOpacity, { value: canvasVisible[idx], duration: 0.5 }); },
+                onEnterBack: function() { gsap.to(canvasOpacity, { value: canvasVisible[idx], duration: 0.5 }); }
+            });
+        });
+
+        // Hero -> scattered nodes
+        ScrollTrigger.create({
+            trigger: '#hero',
+            start: 'top top',
+            end: 'bottom top',
+            onUpdate: function(self) {
+                scrollProgress.value = self.progress;
+            }
+        });
+
+        // Solution -> nodes assemble
+        var assemblyTween = { progress: 0 };
+        ScrollTrigger.create({
+            trigger: '#solution',
+            start: 'top 80%',
+            end: 'bottom 20%',
+            onUpdate: function(self) {
+                assemblyTween.progress = self.progress;
+            }
+        });
+
+        // How section -> camera moves closer
+        var howProgress = { value: 0 };
+        ScrollTrigger.create({
+            trigger: '#how',
+            start: 'top 80%',
+            end: 'bottom 20%',
+            onUpdate: function(self) {
+                howProgress.value = self.progress;
+            }
+        });
+
+        // Final CTA -> full pipeline view
+        var finalProgress = { value: 0 };
+        ScrollTrigger.create({
+            trigger: '#final',
+            start: 'top 80%',
+            end: 'center center',
+            onUpdate: function(self) {
+                finalProgress.value = self.progress;
+            }
+        });
+
+        // Mouse tracking
+        document.addEventListener('mousemove', function(e) {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        // --- RESIZE ---
+        window.addEventListener('resize', function() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- ANIMATION LOOP ---
+        var clock = new THREE.Clock();
+        var targetCamX = 0, targetCamY = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            var t = clock.getElapsedTime();
+            var ap = Math.min(1, Math.max(0, assemblyTween.progress * 1.5));
+
+            // Canvas visibility
+            canvas.style.opacity = canvasOpacity.value;
+            if (canvasOpacity.value < 0.01) return; // skip rendering when hidden
+
+            // Interpolate node positions between scattered and assembled
+            for (var i = 0; i < 5; i++) {
+                var sx = scatteredPositions[i].x;
+                var sy = scatteredPositions[i].y;
+                var sz = scatteredPositions[i].z;
+                var ax = assembledPositions[i].x;
+                var ay = assembledPositions[i].y;
+                var az = assembledPositions[i].z;
+
+                nodes[i].position.x = sx + (ax - sx) * ap;
+                nodes[i].position.y = sy + (ay - sy) * ap + Math.sin(t * 0.8 + i) * 0.08 * (1 - ap * 0.5);
+                nodes[i].position.z = sz + (az - sz) * ap;
+
+                // Gentle rotation
+                nodes[i].rotation.x = t * 0.3 + i;
+                nodes[i].rotation.y = t * 0.2 + i * 0.5;
+
+                // Pulse glow
+                nodes[i].material.emissiveIntensity = 0.3 + Math.sin(t * 2 + i * 1.2) * 0.1;
+
+                // Rings follow nodes
+                rings[i].position.copy(nodes[i].position);
+                rings[i].lookAt(camera.position);
+                rings[i].material.opacity = 0.1 + Math.sin(t * 1.5 + i) * 0.05;
+                var ringScale = 1 + Math.sin(t * 1.2 + i) * 0.1;
+                rings[i].scale.set(ringScale, ringScale, 1);
+            }
+
+            // Connection lines — only visible when assembled
+            for (var i = 0; i < 4; i++) {
+                lines[i].material.opacity = Math.max(0, ap - 0.5) * 2 * 0.4;
+                var positions = lines[i].geometry.attributes.position.array;
+                positions[0] = nodes[i].position.x;
+                positions[1] = nodes[i].position.y;
+                positions[2] = nodes[i].position.z;
+                positions[3] = nodes[i + 1].position.x;
+                positions[4] = nodes[i + 1].position.y;
+                positions[5] = nodes[i + 1].position.z;
+                lines[i].geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Particle drift
+            var pPos = particles.geometry.attributes.position.array;
+            for (var i = 0; i < particleCount; i++) {
+                pPos[i * 3 + 1] += particleSpeeds[i];
+                if (pPos[i * 3 + 1] > 5) {
+                    pPos[i * 3 + 1] = -5;
+                    pPos[i * 3] = (Math.random() - 0.5) * 14;
+                }
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+            particles.rotation.y = t * 0.02;
+
+            // Camera — mouse follow + scroll-driven position
+            targetCamX = mouseX * 0.6;
+            targetCamY = -mouseY * 0.4;
+
+            // Camera zoom based on section
+            var camZ = 14;
+            if (howProgress.value > 0) {
+                camZ = 14 - howProgress.value * 4; // zoom in during "how"
+            }
+
+            camera.position.x += (targetCamX - camera.position.x) * 0.04;
+            camera.position.y += (targetCamY - camera.position.y) * 0.04;
+            camera.position.z += (camZ - camera.position.z) * 0.05;
+
+            // Slow orbit during final CTA
+            if (finalProgress.value > 0.3) {
+                var orbitAmount = (finalProgress.value - 0.3) * 1.4;
+                nodeGroup.rotation.y = Math.sin(t * 0.3) * 0.3 * orbitAmount;
+            } else {
+                nodeGroup.rotation.y *= 0.98; // ease back
+            }
+
+            camera.lookAt(0, 0, 0);
+            renderer.render(scene, camera);
+        }
+
+        // Fade in canvas once ready
+        canvas.classList.add('visible');
+        canvasOpacity.value = 1;
+        animate();
+
+    })();
+    </script>
+
+</body>
+</html>

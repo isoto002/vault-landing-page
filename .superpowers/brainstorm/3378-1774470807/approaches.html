@@ -1,0 +1,57 @@
+<h2>How should we build the 3D Apple-level experience?</h2>
+<p class="subtitle">Each approach trades off visual impact vs. page weight vs. build complexity. Click the one that feels right.</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Three.js Custom 3D Scene</h3>
+      <p><strong>What it is:</strong> Real interactive 3D objects built with code — glowing pipeline modules, floating particles, rotating product renders. Objects react to scroll and mouse movement.</p>
+      <p><strong>Apple vibe level:</strong> ★★★★★ — This is how Apple actually builds their product pages</p>
+      <p><strong>Weight:</strong> ~150KB for Three.js library + our scene code</p>
+      <p><strong>Complexity:</strong> High — requires writing 3D geometry, materials, lighting, and scroll-linked animations from scratch</p>
+      <p><strong>Best for:</strong> Maximum wow factor. Interactive 3D pipeline that assembles on scroll. Glowing nodes, light trails between stages.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Pros</h4><ul><li>Fully interactive — responds to mouse/scroll</li><li>Unique — no one else will have this exact look</li><li>True 3D depth and lighting</li><li>Lightweight if scoped carefully</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Most complex to build</li><li>Requires WebGL support (99%+ browsers)</li><li>Performance tuning needed for mobile</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>CSS 3D + GSAP (Enhanced Current Approach)</h3>
+      <p><strong>What it is:</strong> Advanced CSS 3D transforms, glassmorphism, perspective effects, and cinematic GSAP scroll animations. No 3D library — pure CSS/JS magic with AI video backgrounds.</p>
+      <p><strong>Apple vibe level:</strong> ★★★★☆ — Apple's earlier product pages used this technique</p>
+      <p><strong>Weight:</strong> ~45KB for GSAP + ScrollTrigger (already loaded)</p>
+      <p><strong>Complexity:</strong> Medium — builds on what we already have, just pushed much further</p>
+      <p><strong>Best for:</strong> Sleek, performant, premium feel without the 3D library overhead. Cards that tilt in perspective, elements that float with parallax, glass panels, depth layers.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Pros</h4><ul><li>No new dependencies</li><li>Fastest to build — extends current stack</li><li>Great mobile performance</li><li>Still looks stunning with the right design</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Not true 3D — fakes depth with transforms</li><li>Less "wow" than real 3D geometry</li><li>Limited to flat surfaces with perspective</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Spline 3D Embeds + GSAP</h3>
+      <p><strong>What it is:</strong> Pre-built interactive 3D scenes from Spline (visual 3D editor) embedded as iframes or their runtime. Combined with GSAP scroll animations for the rest of the page.</p>
+      <p><strong>Apple vibe level:</strong> ★★★★☆ — Polished 3D, but embedded rather than native</p>
+      <p><strong>Weight:</strong> ~500KB+ for Spline runtime + scene data</p>
+      <p><strong>Complexity:</strong> Medium — visual editor for 3D, but requires Spline account and separate workflow</p>
+      <p><strong>Best for:</strong> Getting beautiful 3D without writing 3D code. Drag-and-drop 3D scenes.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Pros</h4><ul><li>Visual editor — design 3D without code</li><li>Interactive out of the box</li><li>Fast iteration on 3D designs</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Heaviest option — large runtime</li><li>External dependency (Spline hosting)</li><li>Less control over integration</li><li>Requires separate tool/account</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top: 32px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; background: rgba(255,255,255,0.03);">
+  <h3>💡 My Recommendation: Option A (Three.js)</h3>
+  <p>You said "3D models, renders, the whole nine yards" and you want Apple-level. Apple uses WebGL/Three.js for their product pages — that's the real deal. I'd scope it tight: a hero 3D scene with the pipeline visualized as glowing connected modules, scroll-triggered assembly animation, and subtle mouse-follow lighting. The rest of the page uses GSAP scroll animations (which we already have). This gives you the "damn" factor without bloating the whole page.</p>
+</div>
